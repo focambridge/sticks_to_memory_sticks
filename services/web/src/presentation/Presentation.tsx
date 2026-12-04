@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureUrl, screens as allScreens, type Screen } from "../content/screens";
 import { moveDirection, moveEffect } from "../morph/transition";
 import { ImageStage, type Move } from "./ImageStage";
+import { ProgressRail } from "./ProgressRail";
 import { ScreenText } from "./ScreenText";
 import { TEXT_IN_MS } from "./timing";
 
@@ -82,6 +83,10 @@ export function Presentation({ screens = allScreens }: Props) {
 
   return (
     <main className="deck">
+      <header className="deck__header">
+        <p className="deck__brand">From Sticks to Memory Sticks</p>
+        <ProgressRail count={screens.length} current={move ? move.to : current} />
+      </header>
       <div className="deck__stage">
         <ImageStage images={images} alts={alts} current={current} move={move} onMoveEnd={handleMoveEnd} />
       </div>
@@ -91,17 +96,17 @@ export function Presentation({ screens = allScreens }: Props) {
       <nav className="deck__controls" aria-label="Presentation">
         {current > 0 && (
           <button type="button" className="btn btn--secondary" onClick={() => go(current - 1)} disabled={busy}>
-            Previous
+            <span aria-hidden="true">←</span> Previous
           </button>
         )}
         {current < last && (
           <button type="button" className="btn btn--primary" onClick={() => go(current + 1)} disabled={busy}>
-            Next
+            Next <span aria-hidden="true">→</span>
           </button>
         )}
         {current === last && (
           <button type="button" className="btn btn--primary" onClick={() => go(0)} disabled={busy}>
-            Back to start
+            <span aria-hidden="true">↺</span> Back to start
           </button>
         )}
       </nav>

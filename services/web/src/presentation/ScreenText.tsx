@@ -1,5 +1,6 @@
 // The words of one screen: kicker, title, formula, lead, the three parts, agenda, ladder and note.
 import type { Screen } from "../content/screens";
+import { TriadCard } from "./TriadCard";
 
 interface Props {
   screen: Screen;
@@ -15,22 +16,7 @@ export function ScreenText({ screen, first, visible }: Props) {
       <Heading className="text__title">{screen.title}</Heading>
       {screen.formula && <p className="text__formula">{screen.formula}</p>}
       <p className="text__lead">{screen.lead}</p>
-      {screen.triad && (
-        <dl className="triad">
-          <div className="triad__row">
-            <dt>Constraint</dt>
-            <dd>{screen.triad.constraint}</dd>
-          </div>
-          <div className="triad__row">
-            <dt>Curve</dt>
-            <dd>{screen.triad.curve}</dd>
-          </div>
-          <div className="triad__row">
-            <dt>Tangent</dt>
-            <dd>{screen.triad.tangent}</dd>
-          </div>
-        </dl>
-      )}
+      {screen.triad && <TriadCard triad={screen.triad} />}
       {screen.agenda && (
         <ol className="agenda">
           {screen.agenda.map((item) => (
@@ -43,9 +29,10 @@ export function ScreenText({ screen, first, visible }: Props) {
       )}
       {screen.ladder && (
         <ol className="ladder">
-          {screen.ladder.map((item) => (
-            <li key={item.label}>
+          {screen.ladder.map((item, i, all) => (
+            <li key={item.label} className="ladder__step">
               <span className="ladder__label">{item.label}</span> <span className="ladder__text">{item.text}</span>
+              <span className="ladder__bar" style={{ width: `${100 - (i * 75) / Math.max(1, all.length - 1)}%` }} aria-hidden="true" />
             </li>
           ))}
         </ol>
