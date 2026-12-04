@@ -1,8 +1,10 @@
-// The figure area: a WebGL twist morph between figures, or a cross-fade when WebGL is not available.
+// The figure area: a WebGL twist morph between figures, or a cross-fade when WebGL is not
+// available or the viewer prefers reduced motion.
 import { useEffect, useRef, useState } from "react";
 import type { Effect } from "../content/screens";
 import { MorphRenderer } from "../morph/MorphRenderer";
 import { MORPH_MS, progressAt } from "../morph/transition";
+import { prefersReducedMotion } from "./motion";
 import { CROSSFADE_MS } from "./timing";
 import "./presentation.css";
 
@@ -48,7 +50,7 @@ export function ImageStage({ images, alts, current, move, onMoveEnd }: Props) {
   // Choose WebGL or the cross-fade, then load every figure as a texture once.
   useEffect(() => {
     const canvas = canvasRef.current;
-    const renderer = canvas ? MorphRenderer.create(canvas) : null;
+    const renderer = canvas && !prefersReducedMotion() ? MorphRenderer.create(canvas) : null;
     if (!canvas || !renderer) {
       setMode("fade");
       return;
@@ -138,7 +140,12 @@ export function ImageStage({ images, alts, current, move, onMoveEnd }: Props) {
   return (
     <div className="stage">
       {!ready && <img className="stage__img" src={images[current]} alt="" aria-hidden="true" />}
-      <canvas ref={canvasRef} className={ready ? "stage__canvas is-ready" : "stage__canvas"} aria-label={alts[shown]} />
+      <canvas
+        ref={canvasRef}
+        className={ready ? "stage__canvas is-ready" : "stage__canvas"}
+        role="img"
+        aria-label={alts[move ? move.to : current]}
+      />
     </div>
   );
 }

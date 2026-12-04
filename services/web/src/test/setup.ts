@@ -12,4 +12,6 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
 
 afterEach(() => {
   cleanup();
+  // The presentation records the current screen in the hash; start every test without one.
+  window.history.replaceState(null, "", window.location.pathname);
 });

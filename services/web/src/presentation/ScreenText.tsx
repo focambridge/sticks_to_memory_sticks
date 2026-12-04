@@ -1,4 +1,5 @@
 // The words of one screen: kicker, title, formula, lead, the three parts, agenda, ladder and note.
+import type { Ref } from "react";
 import type { Screen } from "../content/screens";
 import { TriadCard } from "./TriadCard";
 
@@ -6,14 +7,17 @@ interface Props {
   screen: Screen;
   first: boolean;
   visible: boolean;
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
-export function ScreenText({ screen, first, visible }: Props) {
+export function ScreenText({ screen, first, visible, headingRef }: Props) {
   const Heading = first ? "h1" : "h2";
   return (
     <div className={visible ? "text" : "text is-hidden"}>
       <p className="text__kicker">{screen.kicker}</p>
-      <Heading className="text__title">{screen.title}</Heading>
+      <Heading className="text__title" ref={headingRef} tabIndex={-1}>
+        {screen.title}
+      </Heading>
       {screen.formula && <p className="text__formula">{screen.formula}</p>}
       <p className="text__lead">{screen.lead}</p>
       {screen.triad && <TriadCard triad={screen.triad} />}

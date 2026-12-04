@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureUrl, screens as allScreens, type Screen } from "../content/screens";
 import { moveDirection, moveEffect } from "../morph/transition";
+import { screenFromHash, writeHash } from "./hash";
 import { ImageStage, type Move } from "./ImageStage";
 import { ProgressRail } from "./ProgressRail";
 import { ScreenText } from "./ScreenText";
@@ -17,7 +18,12 @@ export function Presentation({ screens = allScreens }: Props) {
   const alts = useMemo(() => screens.map((s) => s.alt), [screens]);
   const effects = useMemo(() => screens.map((s) => s.effect), [screens]);
 
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(() =>
+    typeof window === "undefined" ? 0 : screenFromHash(window.location.hash, screens.length),
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusAfterMove = useRef(false);
   const [move, setMove] = useState<Move | null>(null);
   const [arriving, setArriving] = useState(false);
   const busyRef = useRef(false);
@@ -47,6 +53,9 @@ export function Presentation({ screens = allScreens }: Props) {
     const ended = moveRef.current;
     if (!ended) return;
     moveRef.current = null;
+    writeHash(ended.to);
+    focusAfterMove.current = true;
+    setAnnouncement(`Screen ${ended.to + 1} of ${screens.length}: ${screens[ended.to].title}`);
     setCurrent(ended.to);
     setMove(null);
     setArriving(true);
@@ -55,9 +64,16 @@ export function Presentation({ screens = allScreens }: Props) {
       setArriving(false);
       busyRef.current = false;
     }, TEXT_IN_MS);
-  }, []);
+  }, [screens]);
 
   useEffect(() => () => window.clearTimeout(arriveTimer.current), []);
+
+  // After a move, keyboard and screen-reader users land on the new screen's heading.
+  useEffect(() => {
+    if (!focusAfterMove.current) return;
+    focusAfterMove.current = false;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [current]);
 
   // Arrow keys and Page Up / Page Down step through the screens.
   const goRef = useRef(go);
@@ -91,7 +107,7 @@ export function Presentation({ screens = allScreens }: Props) {
         <ImageStage images={images} alts={alts} current={current} move={move} onMoveEnd={handleMoveEnd} />
       </div>
       <div className="deck__text">
-        <ScreenText screen={screen} first={current === 0} visible={move === null} />
+        <ScreenText screen={screen} first={current === 0} visible={move === null} headingRef={headingRef} />
       </div>
       <nav className="deck__controls" aria-label="Presentation">
         {current > 0 && (
@@ -110,6 +126,9 @@ export function Presentation({ screens = allScreens }: Props) {
           </button>
         )}
       </nav>
+      <p className="visually-hidden" aria-live="polite">
+        {announcement}
+      </p>
     </main>
   );
 }
