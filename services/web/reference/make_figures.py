@@ -88,25 +88,6 @@ def cubic(out):
     save(fig, out)
 
 
-def bayes_bars(out):
-    ps = np.array([0.3, 0.5, 0.7])
-    like = ps**8 * (1 - ps)**2
-    post = like / like.sum()
-    fig, ax = new_axes()
-    x = np.arange(3)
-    w = 0.36
-    ax.bar(x - w / 2, [1 / 3] * 3, w, color=GREY, label="belief before (prior)")
-    ax.bar(x + w / 2, post, w, color=BLUE, label="belief after 8 heads in 10 flips")
-    for xi, v in zip(x, post):
-        ax.text(xi + w / 2, v + 0.015, f"{v:.0%}" if v >= 0.01 else "<1%", ha="center", color=BLUE, fontsize=14)
-    ax.set_xticks(x, ["p = 0.3\n(rigged tails)", "p = 0.5\n(fair)", "p = 0.7\n(rigged heads)"])
-    ax.set_ylim(0, 0.95)
-    ax.set_ylabel("belief (probability)")
-    ax.legend(loc="upper left", frameon=False, fontsize=14)
-    save(fig, out)
-    return post
-
-
 def bayes_curve(out):
     p = np.linspace(0, 1, 500)
     k = 495.0                       # 1 / B(9, 3): makes p^8 (1-p)^2 a density
@@ -149,8 +130,21 @@ def descent(out):
                 arrowprops=dict(arrowstyle="-", color=ORANGE, lw=1.2, shrinkB=8))
     ax.set_xlim(-0.7, 4.2)
     ax.set_ylim(-8, 200)
-    ax.set_xlabel("guessed slope w (predicted score per hour studied)")
+    ax.set_xlabel("guessed multiplier w (points per hour, in the model)")
     ax.set_ylabel("total error (loss)")
+    # Inset: the data itself. Scores rise with hours; the horizontal axis above is a guess, not hours.
+    ins = fig.add_axes((0.62, 0.60, 0.24, 0.29))
+    ins.plot([0, 4.5], [0, 9], color=ORANGE, lw=2.2, zorder=1)
+    ins.plot(xs, ys, "o", color=INK, ms=7, zorder=2)
+    ins.set_xlim(0, 4.6)
+    ins.set_ylim(0, 9.5)
+    ins.set_xticks([0, 2, 4])
+    ins.set_yticks([0, 4, 8])
+    ins.tick_params(labelsize=11, length=3)
+    ins.set_xlabel("hours studied", fontsize=12, labelpad=2)
+    ins.set_ylabel("score", fontsize=12, labelpad=2)
+    ins.set_title("the data", fontsize=13, color=INK, loc="left", pad=6)
+    ins.text(2.35, 3.0, "w = 2", color=ORANGE, fontsize=12)
     save(fig, out)
     return path[-1]
 
@@ -179,6 +173,28 @@ def triad(out):
     save(fig, out)
 
 
+def overview(figdir, out):
+    """The five steps' figures as numbered thumbnails: 3 on top, 2 below, on white."""
+    from PIL import ImageDraw, ImageFont
+    names = ["van-schooten.png", "quadratic.png", "cubic.png", "bayes-curve.png", "gradient-descent.png"]
+    tw, th, gap, vgap = 470, 294, 50, 110
+    top = (1000 - (2 * th + vgap)) // 2
+    row1 = (1600 - (3 * tw + 2 * gap)) // 2
+    row2 = (1600 - (2 * tw + gap)) // 2
+    spots = [(row1 + i * (tw + gap), top) for i in range(3)] + [(row2 + i * (tw + gap), top + th + vgap) for i in range(2)]
+    canvas = Image.new("RGB", (1600, 1000), "white")
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
+    for n, (name, (x, y)) in enumerate(zip(names, spots), start=1):
+        thumb = Image.open(figdir / name).convert("RGB").resize((tw, th), Image.LANCZOS)
+        canvas.paste(thumb, (x, y))
+        draw.rounded_rectangle((x - 6, y - 6, x + tw + 6, y + th + 6), radius=12, outline="#ddd7cb", width=3)
+        cx, cy, r = x + 4, y + 4, 28
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=INK)
+        draw.text((cx, cy + 1), str(n), fill="white", font=font, anchor="mm")
+    canvas.save(out, optimize=True)
+
+
 def engraving(src, out):
     im = Image.open(src).convert("L")
     px = im.load()
@@ -203,7 +219,7 @@ if __name__ == "__main__":
     engraving(src, outdir / "van-schooten.png")
     quadratic(outdir / "quadratic.png")
     cubic(outdir / "cubic.png")
-    post = bayes_bars(outdir / "bayes-three-guesses.png")
     bayes_curve(outdir / "bayes-curve.png")
     settled = descent(outdir / "gradient-descent.png")
-    print("posterior", [round(v, 4) for v in post], "settled w", round(settled, 4))
+    overview(outdir, outdir / "overview.png")
+    print("settled w", round(settled, 4))
